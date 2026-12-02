@@ -6,12 +6,12 @@ import 'package:material_ui/material_ui.dart';
 /// A controller that handles the logic of the date range picker.
 class RangePickerController {
   RangePickerController({
-    DateRange? dateRange,
+    // Nullable by design, but required so callers explicitly choose whether the
+    // picker starts with a complete range.
+    required DateRange? dateRange,
     required this.onDateRangeChanged,
     this.minDate,
     this.maxDate,
-    DateTime? startDate,
-    DateTime? endDate,
     this.minimumDateRangeLength,
     this.maximumDateRangeLength,
     this.minimunHTimeDiff = 1,
@@ -50,7 +50,9 @@ class RangePickerController {
 
   final int minimunHTimeDiff;
   final bool utc;
-  final ValueChanged<DateRange?> onDateRangeChanged;
+  // Mutable so a long-lived controller can adopt a callback supplied by a
+  // rebuilt DateRangePickerWidget without losing the current selection.
+  ValueChanged<DateRange?> onDateRangeChanged;
 
   /// The minimum date that can be selected. (inclusive)
   DateTime? minDate;
@@ -98,9 +100,10 @@ class RangePickerController {
   /// The previous end date.
   DateTime? prevEndDate;
 
-  late Duration _startTime;
+  // An empty picker starts at midnight until a range or time is supplied.
+  Duration _startTime = Duration.zero;
 
-  late Duration _endTime;
+  Duration _endTime = Duration.zero;
 
   Duration get startTime => _startTime;
   Duration get endTime => _endTime;
@@ -262,7 +265,9 @@ class RangePickerController {
     prevEndDate = endDate;
     startDate = newRange?.start;
     endDate = newRange?.end;
-    onDateRangeChanged(newRange);
+    // Emit the normalized controller value rather than the raw input. The
+    // setters preserve the selected times and apply the configured timezone.
+    onDateRangeChanged(dateRange);
   }
 }
 
@@ -342,4 +347,7 @@ class CalendarWidgetController {
     controller.onDateRangeChangedExternally(dateRange);
     currentMonth = dateRange.start;
   }
+
+  /// Releases the update stream owned by this controller.
+  Future<void> dispose() => _streamController.close();
 }

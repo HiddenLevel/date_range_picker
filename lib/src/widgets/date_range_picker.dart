@@ -57,9 +57,11 @@ Widget kDayTileBuilder(
     onTap: dayModel.isSelectable ? onTap : null,
     radius: BorderRadius.horizontal(
       left: Radius.circular(
-          dayModel.isEnd && dayModel.isInRange ? 0 : theme.radius),
+        dayModel.isEnd && dayModel.isInRange ? 0 : theme.radius,
+      ),
       right: Radius.circular(
-          dayModel.isStart && dayModel.isInRange ? 0 : theme.radius),
+        dayModel.isStart && dayModel.isInRange ? 0 : theme.radius,
+      ),
     ),
     backgroundRadius: BorderRadius.horizontal(
       left: Radius.circular(dayModel.isStart ? theme.radius : 0),
@@ -75,11 +77,8 @@ class DayNamesRow extends StatelessWidget {
   /// * [key] - The [Key] for this widget.
   /// * [textStyle] - The style to apply to the day names text.
   /// * [weekDays] - The names of the days of the week to display. If null, defaults to the default week days.
-  DayNamesRow({
-    super.key,
-    required this.textStyle,
-    List<String>? weekDays,
-  }) : weekDays = weekDays ?? defaultWeekDays();
+  DayNamesRow({super.key, required this.textStyle, List<String>? weekDays})
+    : weekDays = weekDays ?? defaultWeekDays();
 
   final TextStyle textStyle;
   final List<String> weekDays;
@@ -90,12 +89,7 @@ class DayNamesRow extends StatelessWidget {
       children: [
         for (var day in weekDays)
           Expanded(
-            child: Center(
-              child: Text(
-                day,
-                style: textStyle,
-              ),
-            ),
+            child: Center(child: Text(day, style: textStyle)),
           ),
       ],
     );
@@ -124,24 +118,25 @@ class DayNamesRow extends StatelessWidget {
 ///
 /// The theme property can be used to customize the appearance of the picker.
 class DateRangePickerWidget extends StatefulWidget {
-  const DateRangePickerWidget(
-      {super.key,
-      required this.onDateRangeChanged,
-      this.initialDisplayedDate,
-      this.minimumDateRangeLength,
-      this.initialDateRange,
-      this.minDate,
-      this.maxDate,
-      this.theme = kTheme,
-      this.maximumDateRangeLength,
-      this.disabledDates = const [],
-      this.quickDateRanges = const [],
-      this.doubleMonth = true,
-      this.height = 600,
-      this.displayMonthsSeparator = true,
-      this.separatorThickness = 1,
-      this.minimunHTimeDiff = 1,
-      this.useUtc = false});
+  const DateRangePickerWidget({
+    super.key,
+    required this.onDateRangeChanged,
+    this.initialDisplayedDate,
+    this.minimumDateRangeLength,
+    this.initialDateRange,
+    this.minDate,
+    this.maxDate,
+    this.theme = kTheme,
+    this.maximumDateRangeLength,
+    this.disabledDates = const [],
+    this.quickDateRanges = const [],
+    this.doubleMonth = true,
+    this.height = 600,
+    this.displayMonthsSeparator = true,
+    this.separatorThickness = 1,
+    this.minimunHTimeDiff = 1,
+    this.useUtc = false,
+  });
 
   /// Called whenever the selected date range is changed.
   final ValueChanged<DateRange?> onDateRangeChanged;
@@ -196,8 +191,28 @@ class DateRangePickerWidget extends StatefulWidget {
 }
 
 class DateRangePickerWidgetState extends State<DateRangePickerWidget> {
-  late final controller = RangePickerController(
+  late RangePickerController controller;
+  late CalendarWidgetController calendarController;
+  late StreamSubscription<void> subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _createControllers(
       dateRange: widget.initialDateRange,
+      currentMonth:
+          widget.initialDisplayedDate ??
+          widget.initialDateRange?.start ??
+          DateTime.now(),
+    );
+  }
+
+  void _createControllers({
+    required DateRange? dateRange,
+    required DateTime currentMonth,
+  }) {
+    controller = RangePickerController(
+      dateRange: dateRange,
       minDate: widget.minDate,
       maxDate: widget.maxDate,
       onDateRangeChanged: widget.onDateRangeChanged,
@@ -205,29 +220,76 @@ class DateRangePickerWidgetState extends State<DateRangePickerWidget> {
       minimumDateRangeLength: widget.minimumDateRangeLength,
       maximumDateRangeLength: widget.maximumDateRangeLength,
       minimunHTimeDiff: widget.minimunHTimeDiff,
-      utc: widget.useUtc);
-
-  late final calendarController = CalendarWidgetController(
-    controller: controller,
-    currentMonth: widget.initialDisplayedDate ??
-        widget.initialDateRange?.start ??
-        DateTime.now(),
-  );
-
-  late final StreamSubscription subscription;
-
-  @override
-  void initState() {
-    super.initState();
+      utc: widget.useUtc,
+    );
+    calendarController = CalendarWidgetController(
+      controller: controller,
+      currentMonth: currentMonth,
+    );
     subscription = calendarController.updateStream.listen((event) {
       if (mounted) setState(() {});
     });
   }
 
   @override
+  void didUpdateWidget(covariant DateRangePickerWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    final initialRangeChanged = !_sameDateRange(
+      oldWidget.initialDateRange,
+      widget.initialDateRange,
+    );
+    final displayedDateChanged =
+        oldWidget.initialDisplayedDate != widget.initialDisplayedDate;
+    // These values are final on RangePickerController, so changing either one
+    // requires replacing the controller while retaining the current range.
+    final immutableConfigurationChanged =
+        oldWidget.minimunHTimeDiff != widget.minimunHTimeDiff ||
+        oldWidget.useUtc != widget.useUtc;
+
+    if (!initialRangeChanged &&
+        !displayedDateChanged &&
+        !immutableConfigurationChanged) {
+      // Update mutable configuration in place. Replacing the controller for a
+      // callback-only rebuild would discard in-progress text field edits.
+      controller
+        ..minDate = widget.minDate
+        ..maxDate = widget.maxDate
+        ..minimumDateRangeLength = widget.minimumDateRangeLength
+        ..maximumDateRangeLength = widget.maximumDateRangeLength
+        ..disabledDates = widget.disabledDates
+        ..onDateRangeChanged = widget.onDateRangeChanged;
+      return;
+    }
+
+    final previousCalendarController = calendarController;
+    final previousSubscription = subscription;
+
+    _createControllers(
+      dateRange: initialRangeChanged
+          ? widget.initialDateRange
+          : controller.dateRange,
+      currentMonth: displayedDateChanged && widget.initialDisplayedDate != null
+          ? widget.initialDisplayedDate!
+          : calendarController.currentMonth,
+    );
+
+    previousSubscription.cancel();
+    previousCalendarController.dispose();
+  }
+
+  bool _sameDateRange(DateRange? first, DateRange? second) {
+    if (first == null || second == null) return first == second;
+    // DateRange equality intentionally ignores time, but widget
+    // synchronization must detect time-only changes as well.
+    return first.start == second.start && first.end == second.end;
+  }
+
+  @override
   void dispose() {
-    super.dispose();
     subscription.cancel();
+    calendarController.dispose();
+    super.dispose();
   }
 
   @override
@@ -246,9 +308,7 @@ class DateRangePickerWidgetState extends State<DateRangePickerWidget> {
             style: widget.theme.monthTextStyle,
           ),
         ),
-        const SizedBox(
-          height: 20,
-        ),
+        const SizedBox(height: 20),
         IntrinsicHeight(
           child: Row(
             children: [
@@ -276,7 +336,7 @@ class DateRangePickerWidgetState extends State<DateRangePickerWidget> {
                   calendarWidgetController: calendarController,
                   use: 1,
                 ),
-              }
+              },
             ],
           ),
         ),
@@ -306,24 +366,18 @@ class DateRangePickerWidgetState extends State<DateRangePickerWidget> {
             margin: const EdgeInsets.symmetric(horizontal: 16),
           ),
           child,
-          if (widget.quickDateRanges.isNotEmpty)
-            const SizedBox(
-              width: 16,
-            ),
+          if (widget.quickDateRanges.isNotEmpty) const SizedBox(width: 16),
         ],
       );
     }
 
-    return SizedBox(
-      height: widget.height,
-      child: child,
-    );
+    return SizedBox(height: widget.height, child: child);
   }
 }
 
 /// A widget that displays a vertical column of days in a month grid, along with the day names row.
-class EnrichedMonthWrapWidget extends StatelessWidget {
-  EnrichedMonthWrapWidget({
+class EnrichedMonthWrapWidget extends StatefulWidget {
+  const EnrichedMonthWrapWidget({
     super.key,
     required this.theme,
     required this.onDateChanged,
@@ -355,84 +409,191 @@ class EnrichedMonthWrapWidget extends StatelessWidget {
 
   final int minHTimeDiff;
 
+  @override
+  State<EnrichedMonthWrapWidget> createState() =>
+      _EnrichedMonthWrapWidgetState();
+}
+
+class _EnrichedMonthWrapWidgetState extends State<EnrichedMonthWrapWidget> {
+  // Controllers are owned by the State so text, cursor, and selection survive
+  // calendar navigation and other picker rebuilds.
+  late final TextEditingController _startDateController;
+  late final TextEditingController _endDateController;
+  late final TextEditingController _startTimeController;
+  late final TextEditingController _endTimeController;
+  DateTime? _lastStartDate;
+  DateTime? _lastEndDate;
+  // Prevent model-to-field synchronization from being interpreted as a fresh
+  // user edit by the controller listeners below.
+  bool _updatingControllerText = false;
+
   final DateFormat dateFormat = DateFormat('yyyy/MM/dd');
-  final DateFormat timeFormat = DateFormat('HH:MM:ss');
+  final DateFormat timeFormat = DateFormat('HH:mm:ss');
+
+  @override
+  void initState() {
+    super.initState();
+    _lastStartDate = widget.rangePickerController.startDate;
+    _lastEndDate = widget.rangePickerController.endDate;
+    _startDateController = TextEditingController(
+      text: _formatDate(_lastStartDate),
+    );
+    _endDateController = TextEditingController(text: _formatDate(_lastEndDate));
+    _startTimeController = TextEditingController(
+      text: durationToString(widget.rangePickerController.startTime),
+    );
+    _endTimeController = TextEditingController(
+      text: _lastEndDate == null
+          ? ''
+          : durationToString(widget.rangePickerController.endTime),
+    );
+    // Commit complete values immediately. Save/Confirm can otherwise run
+    // before the focused field receives an editing-complete or focus-loss
+    // callback.
+    _startDateController.addListener(_commitStartDateIfComplete);
+    _endDateController.addListener(_commitEndDateIfComplete);
+    _startTimeController.addListener(_commitStartTimeIfComplete);
+    _endTimeController.addListener(_commitEndTimeIfComplete);
+  }
+
+  void _commitStartDateIfComplete() =>
+      _commitDateIfComplete(true, _startDateController);
+
+  void _commitEndDateIfComplete() =>
+      _commitDateIfComplete(false, _endDateController);
+
+  void _commitDateIfComplete(
+    bool isStartDate,
+    TextEditingController controller,
+  ) {
+    // Preserve partial input while only committing a complete yyyy/MM/dd value.
+    if (_updatingControllerText || controller.text.length != 10) return;
+    try {
+      dateFormat.parseStrict(controller.text, widget.rangePickerController.utc);
+      _checkDateSelection(isStartDate, controller);
+    } on FormatException {
+      // Keep the incomplete or invalid value available for correction.
+    }
+  }
+
+  void _commitStartTimeIfComplete() =>
+      _commitTimeIfComplete(true, _startTimeController);
+
+  void _commitEndTimeIfComplete() =>
+      _commitTimeIfComplete(false, _endTimeController);
+
+  void _commitTimeIfComplete(
+    bool isStartTime,
+    TextEditingController controller,
+  ) {
+    // Preserve partial input while only committing a complete HH:mm:ss value.
+    if (_updatingControllerText || controller.text.length != 8) return;
+    try {
+      timeFormat.parseStrict(controller.text);
+      _checkTimeSelection(isStartTime, controller);
+    } on FormatException {
+      // Keep the incomplete or invalid value available for correction.
+    }
+  }
+
+  void _setControllerText(TextEditingController controller, String text) {
+    // Assigning controller.text notifies listeners synchronously, hence the
+    // guard must surround the assignment rather than a later rebuild.
+    _updatingControllerText = true;
+    controller.text = text;
+    _updatingControllerText = false;
+  }
+
+  @override
+  void didUpdateWidget(covariant EnrichedMonthWrapWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final startDate = widget.rangePickerController.startDate;
+    final endDate = widget.rangePickerController.endDate;
+
+    // Refresh fields only when the model value changes. Unrelated rebuilds must
+    // not overwrite a partial value that the user is still typing.
+    if (startDate != _lastStartDate) {
+      _lastStartDate = startDate;
+      _setControllerText(_startDateController, _formatDate(startDate));
+      _setControllerText(
+        _startTimeController,
+        durationToString(widget.rangePickerController.startTime),
+      );
+    }
+    if (endDate != _lastEndDate) {
+      _lastEndDate = endDate;
+      _setControllerText(_endDateController, _formatDate(endDate));
+      _setControllerText(
+        _endTimeController,
+        endDate == null
+            ? ''
+            : durationToString(widget.rangePickerController.endTime),
+      );
+    }
+  }
+
+  String _formatDate(DateTime? date) =>
+      date == null ? '' : dateFormat.format(date);
+
+  @override
+  void dispose() {
+    _startDateController.removeListener(_commitStartDateIfComplete);
+    _endDateController.removeListener(_commitEndDateIfComplete);
+    _startTimeController.removeListener(_commitStartTimeIfComplete);
+    _endTimeController.removeListener(_commitEndTimeIfComplete);
+    _startDateController.dispose();
+    _endDateController.dispose();
+    _startTimeController.dispose();
+    _endTimeController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: theme.tileSize * 7,
+      width: widget.theme.tileSize * 7,
       child: Column(
         children: [
-          DayNamesRow(
-            textStyle: theme.dayNameTextStyle,
-          ),
+          DayNamesRow(textStyle: widget.theme.dayNameTextStyle),
           const SizedBox(height: 16),
           MonthWrapWidget(
-            days: days,
-            delta: delta,
-            dayTileBuilder: (dayModel) => kDayTileBuilder(
-              dayModel,
-              theme,
-              onDateChanged,
-            ),
+            days: widget.days,
+            delta: widget.delta,
+            dayTileBuilder: (dayModel) =>
+                kDayTileBuilder(dayModel, widget.theme, widget.onDateChanged),
             placeholderBuilder: (index) => buildPlaceholder(),
           ),
-          if (use == 0)
-            Row(
+          if (widget.use == 0)
+            Row(children: [getDateFormInput(true), getTimeFormInput(true)]),
+          if (widget.use == 1)
+            Row(children: [getDateFormInput(false), getTimeFormInput(false)]),
+          if (widget.use == 2)
+            Column(
               children: [
-                getDateFormInput(true),
-                getTimeFormInput(true),
+                Row(children: [getDateFormInput(true), getTimeFormInput(true)]),
+                const SizedBox(height: 5),
+                Row(
+                  children: [getDateFormInput(false), getTimeFormInput(false)],
+                ),
               ],
             ),
-          if (use == 1)
-            Row(
-              children: [
-                getDateFormInput(false),
-                getTimeFormInput(false),
-              ],
-            ),
-          if (use == 2)
-            Column(children: [
-              Row(
-                children: [
-                  getDateFormInput(true),
-                  getTimeFormInput(true),
-                ],
-              ),
-              const SizedBox(height: 5),
-              Row(
-                children: [
-                  getDateFormInput(false),
-                  getTimeFormInput(false),
-                ],
-              )
-            ]),
         ],
       ),
     );
   }
 
   /// A placeholder widget to use for days that do not exist in the current month.
-  SizedBox buildPlaceholder() => SizedBox(
-        width: theme.tileSize,
-        height: theme.tileSize,
-      );
+  SizedBox buildPlaceholder() =>
+      SizedBox(width: widget.theme.tileSize, height: widget.theme.tileSize);
 
   /// Only supports YYYY/MM/DD format.
   Widget getDateFormInput(bool isStartDate) {
     String label = 'Start date';
-    TextEditingController controller = TextEditingController(
-        text: rangePickerController.startDate == null
-            ? ""
-            : dateFormat.format(rangePickerController.startDate!));
+    TextEditingController controller = _startDateController;
 
     if (!isStartDate) {
       label = 'End date';
-      controller = TextEditingController(
-          text: rangePickerController.endDate == null
-              ? ""
-              : dateFormat.format(rangePickerController.endDate!));
+      controller = _endDateController;
     }
 
     return Expanded(
@@ -440,16 +601,14 @@ class EnrichedMonthWrapWidget extends StatelessWidget {
         padding: const EdgeInsets.all(2),
         child: TextFormField(
           controller: controller,
-          key: key,
           decoration: InputDecoration(
-              isDense: true,
-              border: const OutlineInputBorder(
-                borderSide: BorderSide(),
-              ),
-              errorBorder: const OutlineInputBorder(borderSide: BorderSide()),
-              labelText: label,
-              hintText: 'YYYY/MM/DD',
-              hintStyle: const TextStyle(fontStyle: FontStyle.italic)),
+            isDense: true,
+            border: const OutlineInputBorder(borderSide: BorderSide()),
+            errorBorder: const OutlineInputBorder(borderSide: BorderSide()),
+            labelText: label,
+            hintText: 'YYYY/MM/DD',
+            hintStyle: const TextStyle(fontStyle: FontStyle.italic),
+          ),
           validator: (startDate) {
             if (startDate == null) {
               return "$label required.";
@@ -465,7 +624,7 @@ class EnrichedMonthWrapWidget extends StatelessWidget {
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp("[0-9/]")),
             LengthLimitingTextInputFormatter(10),
-            DateFormatter(maxYear: rangePickerController.maxDate?.year)
+            DateFormatter(maxYear: widget.rangePickerController.maxDate?.year),
           ],
           onEditingComplete: () {
             _checkDateSelection(isStartDate, controller);
@@ -478,53 +637,79 @@ class EnrichedMonthWrapWidget extends StatelessWidget {
     );
   }
 
-  void _checkDateSelection(bool isStartDate, TextEditingController controller,
-      [bool utc = false]) {
+  void _checkDateSelection(bool isStartDate, TextEditingController controller) {
     try {
-      DateTime latestDt = dateFormat.parseStrict(controller.text, utc);
-      final dateRange = rangePickerController.dateRange;
+      DateTime latestDt = dateFormat.parseStrict(
+        controller.text,
+        widget.rangePickerController.utc,
+      );
+      final dateRange = widget.rangePickerController.dateRange;
       if (isStartDate) {
-        if (rangePickerController.minDate != null &&
-            latestDt != rangePickerController.minDate) {
-          assert(latestDt.isAfter(rangePickerController.minDate!));
+        if (widget.rangePickerController.minDate != null &&
+            latestDt != widget.rangePickerController.minDate) {
+          assert(latestDt.isAfter(widget.rangePickerController.minDate!));
         } else if (dateRange != null) {
-          assert(dateRange.end.difference(latestDt) >
-              Duration(hours: minHTimeDiff));
-        }
-        if (calendarWidgetController.controller.endDate != null) {
           assert(
-              calendarWidgetController.controller.endDate!.isAfter(latestDt));
-          calendarWidgetController.setDateRange(DateRange(
-              latestDt, calendarWidgetController.controller.endDate!));
+            dateRange.end.difference(latestDt) >
+                Duration(hours: widget.minHTimeDiff),
+          );
+        }
+        if (widget.calendarWidgetController.controller.endDate != null) {
+          assert(
+            widget.calendarWidgetController.controller.endDate!.isAfter(
+              latestDt,
+            ),
+          );
+          widget.calendarWidgetController.setDateRange(
+            DateRange(
+              latestDt,
+              widget.calendarWidgetController.controller.endDate!,
+            ),
+          );
         } else {
-          onDateChanged(latestDt);
+          widget.onDateChanged(latestDt);
         }
       } else {
-        if (rangePickerController.maxDate != null &&
-            latestDt != rangePickerController.maxDate) {
-          assert(latestDt.isBefore(rangePickerController.maxDate!));
+        if (widget.rangePickerController.maxDate != null &&
+            latestDt != widget.rangePickerController.maxDate) {
+          assert(latestDt.isBefore(widget.rangePickerController.maxDate!));
         } else if (dateRange != null) {
-          assert(latestDt.difference(dateRange.start) >
-              Duration(hours: minHTimeDiff));
+          assert(
+            latestDt.difference(dateRange.start) >
+                Duration(hours: widget.minHTimeDiff),
+          );
         }
-        if (calendarWidgetController.controller.startDate != null) {
-          assert(calendarWidgetController.controller.startDate!
-              .isBefore(latestDt));
-          calendarWidgetController.setDateRange(DateRange(
-              calendarWidgetController.controller.startDate!, latestDt));
+        if (widget.calendarWidgetController.controller.startDate != null) {
+          assert(
+            widget.calendarWidgetController.controller.startDate!.isBefore(
+              latestDt,
+            ),
+          );
+          widget.calendarWidgetController.setDateRange(
+            DateRange(
+              widget.calendarWidgetController.controller.startDate!,
+              latestDt,
+            ),
+          );
         } else {
-          onDateChanged(latestDt);
+          widget.onDateChanged(latestDt);
         }
       }
     } catch (e) {
       if (isStartDate) {
-        controller.text = rangePickerController.prevStartDate == null
-            ? ""
-            : dateFormat.format(rangePickerController.prevStartDate!);
+        _setControllerText(
+          controller,
+          widget.rangePickerController.prevStartDate == null
+              ? ""
+              : dateFormat.format(widget.rangePickerController.prevStartDate!),
+        );
       } else {
-        controller.text = rangePickerController.prevEndDate == null
-            ? ""
-            : dateFormat.format(rangePickerController.prevEndDate!);
+        _setControllerText(
+          controller,
+          widget.rangePickerController.prevEndDate == null
+              ? ""
+              : dateFormat.format(widget.rangePickerController.prevEndDate!),
+        );
       }
       return;
     }
@@ -533,62 +718,73 @@ class EnrichedMonthWrapWidget extends StatelessWidget {
   void _checkTimeSelection(bool isStartTime, TextEditingController controller) {
     try {
       Duration duration = parseDuration(controller.text);
-      final dateRange = rangePickerController.dateRange;
+      final dateRange = widget.rangePickerController.dateRange;
       if (isStartTime) {
         if (dateRange != null) {
-          assert(dateRange.end
-                  .difference(dateOnly(dateRange.start).add(duration)) >
-              Duration(hours: minHTimeDiff));
+          assert(
+            dateRange.end.difference(
+                  dateOnly(
+                    dateRange.start,
+                    dateRange.start.isUtc,
+                  ).add(duration),
+                ) >
+                Duration(hours: widget.minHTimeDiff),
+          );
         }
-        rangePickerController.startTime = duration;
+        widget.rangePickerController.startTime = duration;
       } else {
         if (dateRange != null) {
-          assert(dateRange.end
-                  .add(duration)
-                  .difference(dateOnly(dateRange.start)) >
-              Duration(hours: minHTimeDiff));
+          // Rebuild the end instant from its calendar date and the newly typed
+          // time. Adding the duration to dateRange.end would double-count its
+          // existing time component.
+          final endDateTime = dateOnly(
+            dateRange.end,
+            dateRange.end.isUtc,
+          ).add(duration);
+          assert(
+            endDateTime.difference(dateRange.start) >
+                Duration(hours: widget.minHTimeDiff),
+          );
         }
-        rangePickerController.endTime = duration;
+        widget.rangePickerController.endTime = duration;
       }
     } catch (e) {
       if (isStartTime) {
-        controller.text = durationToString(rangePickerController.startTime);
+        controller.text = durationToString(
+          widget.rangePickerController.startTime,
+        );
       } else {
-        controller.text = durationToString(rangePickerController.endTime);
+        controller.text = durationToString(
+          widget.rangePickerController.endTime,
+        );
       }
       return;
     }
   }
 
-  /// Only supports HH:MM:ss format.
+  /// Only supports HH:mm:ss format.
   Widget getTimeFormInput(bool isStartTime) {
     String label = 'Start time';
-    TextEditingController controller = TextEditingController(
-        text: durationToString(rangePickerController.startTime));
+    TextEditingController controller = _startTimeController;
 
     if (!isStartTime) {
       label = 'End time';
-      controller = TextEditingController(
-          text: rangePickerController.endDate == null
-              ? ""
-              : durationToString(rangePickerController.endTime));
+      controller = _endTimeController;
     }
 
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.all(2),
         child: TextFormField(
-          key: key,
           controller: controller,
           decoration: InputDecoration(
-              isDense: true,
-              border: const OutlineInputBorder(
-                borderSide: BorderSide(),
-              ),
-              errorBorder: const OutlineInputBorder(borderSide: BorderSide()),
-              labelText: label,
-              hintText: '00:00:00',
-              hintStyle: const TextStyle(fontStyle: FontStyle.italic)),
+            isDense: true,
+            border: const OutlineInputBorder(borderSide: BorderSide()),
+            errorBorder: const OutlineInputBorder(borderSide: BorderSide()),
+            labelText: label,
+            hintText: '00:00:00',
+            hintStyle: const TextStyle(fontStyle: FontStyle.italic),
+          ),
           validator: (dateTime) {
             if (dateTime == null) {
               return "$label required.";
@@ -602,12 +798,12 @@ class EnrichedMonthWrapWidget extends StatelessWidget {
           },
           onChanged: (value) {},
           enabled: isStartTime
-              ? calendarWidgetController.controller.startDate != null
-              : calendarWidgetController.controller.endDate != null,
+              ? widget.calendarWidgetController.controller.startDate != null
+              : widget.calendarWidgetController.controller.endDate != null,
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp("[0-9:]")),
             LengthLimitingTextInputFormatter(8),
-            TimeFormatter()
+            TimeFormatter(),
           ],
           onEditingComplete: () {
             _checkTimeSelection(isStartTime, controller);

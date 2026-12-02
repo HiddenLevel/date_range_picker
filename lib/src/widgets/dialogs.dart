@@ -30,7 +30,7 @@ Future<DateRange?> showDateRangePickerDialog({
             left: offset?.dx ?? 0,
             child: DateRangePickerDialog(
               builder: builder,
-              footerBuilder: footerBuilder ?? DateRangePickerDialogFooter.new,
+              footerBuilder: footerBuilder,
             ),
           ),
         ],
@@ -61,11 +61,12 @@ Future<DateRange?> showDateRangePickerDialogOnWidget({
 
   // Show the dateRange picker dialog and get the selected date range
   final dateRange = showDateRangePickerDialog(
-      context: context ?? widgetContext,
-      footerBuilder: dialogFooterBuilder,
-      barrierColor: barrierColor,
-      builder: pickerBuilder,
-      offset: offset + delta);
+    context: context ?? widgetContext,
+    footerBuilder: dialogFooterBuilder,
+    barrierColor: barrierColor,
+    builder: pickerBuilder,
+    offset: offset + delta,
+  );
 
   return dateRange;
 }
@@ -75,7 +76,7 @@ class DateRangePickerDialog extends StatefulWidget {
   const DateRangePickerDialog({
     super.key,
     required this.builder,
-    required this.footerBuilder,
+    this.footerBuilder,
   });
 
   /// A function that builds a widget that will be used to display the date range picker.
@@ -84,7 +85,7 @@ class DateRangePickerDialog extends StatefulWidget {
   /// A function that builds a widget that will be used to display the footer.
   /// The selected dateRange will be passed to the footer builder. It can be null if
   /// no dateRange is selected yet.
-  final Widget Function({DateRange? selectedDateRange}) footerBuilder;
+  final Widget Function({DateRange? selectedDateRange})? footerBuilder;
 
   @override
   State<DateRangePickerDialog> createState() => _DateRangePickerDialogState();
@@ -133,7 +134,14 @@ class _DateRangePickerDialogState extends State<DateRangePickerDialog> {
                     });
                   }),
                 ),
-                widget.footerBuilder(selectedDateRange: dateRange),
+                widget.footerBuilder?.call(selectedDateRange: dateRange) ??
+                    DateRangePickerDialogFooter(
+                      selectedDateRange: dateRange,
+                      // Read State.dateRange when the button is tapped. A
+                      // footer built during the previous frame may otherwise
+                      // close with the range from the preceding field edit.
+                      onConfirm: () => Navigator.of(context).pop(dateRange),
+                    ),
               ],
             ),
           ],
@@ -150,11 +158,16 @@ class DateRangePickerDialogFooter extends StatelessWidget {
     this.selectedDateRange,
     this.cancelText = "Cancel",
     this.confirmText = "Confirm",
+    this.onConfirm,
   });
 
   final String cancelText;
   final String confirmText;
   final DateRange? selectedDateRange;
+
+  /// Overrides the default pop action when the owner needs to read fresher
+  /// state than the value captured when this footer was built.
+  final VoidCallback? onConfirm;
 
   @override
   Widget build(BuildContext context) {
@@ -169,9 +182,11 @@ class DateRangePickerDialogFooter extends StatelessWidget {
             child: Text(cancelText),
           ),
           TextButton(
-            onPressed: () {
-              Navigator.of(context).pop(selectedDateRange);
-            },
+            onPressed:
+                onConfirm ??
+                () {
+                  Navigator.of(context).pop(selectedDateRange);
+                },
             child: Text(confirmText),
           ),
         ],
