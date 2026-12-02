@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A widget that represents a day tile for a calendar.
 ///
@@ -18,7 +18,7 @@ class DayTileWidget extends StatelessWidget {
   /// [borderColor] is the color of the day tile's border.
   /// [onTap] is the function that will be called when the day tile is tapped.
   const DayTileWidget({
-    Key? key,
+    super.key,
     required this.size,
     this.backgroundColor,
     this.color,
@@ -29,7 +29,7 @@ class DayTileWidget extends StatelessWidget {
     required this.onTap,
     required this.radius,
     required this.backgroundRadius,
-  }) : super(key: key);
+  });
 
   /// The background color of the day tile.
   final Color? backgroundColor;

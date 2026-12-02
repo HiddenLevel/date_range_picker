@@ -1,15 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_date_range_picker/flutter_date_range_picker.dart';
 
 /// A widget that displays a list of quick dateRanges that can be selected.
 class QuickSelectorWidget extends StatelessWidget {
   const QuickSelectorWidget({
-    Key? key,
+    super.key,
     required this.selectedDateRange,
     required this.quickDateRanges,
     required this.onDateRangeChanged,
     required this.theme,
-  }) : super(key: key);
+  });
 
   /// The dateRange that is currently selected. A line will be displayed on the left
   /// using the [CalendarTheme.selectedQuickDateRangeColor] color.

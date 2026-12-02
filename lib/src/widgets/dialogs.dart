@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_date_range_picker/flutter_date_range_picker.dart';
 import 'package:flutter_date_range_picker/src/widgets/typedefs.dart';
 
@@ -73,10 +73,10 @@ Future<DateRange?> showDateRangePickerDialogOnWidget({
 /// A dialog for selecting a date range dateRange.
 class DateRangePickerDialog extends StatefulWidget {
   const DateRangePickerDialog({
-    Key? key,
+    super.key,
     required this.builder,
     required this.footerBuilder,
-  }) : super(key: key);
+  });
 
   /// A function that builds a widget that will be used to display the date range picker.
   final DateRangerPickerWidgetBuilder builder;
@@ -103,7 +103,7 @@ class _DateRangePickerDialogState extends State<DateRangePickerDialog> {
           borderRadius: BorderRadius.circular(8),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.2),
+              color: Colors.black.withValues(alpha: 0.2),
               spreadRadius: 2,
               blurRadius: 4,
               offset: const Offset(0, 2), // changes position of shadow
@@ -123,7 +123,7 @@ class _DateRangePickerDialogState extends State<DateRangePickerDialog> {
                     border: Border(
                       bottom: BorderSide(
                         width: 2,
-                        color: Colors.grey.withOpacity(0.2),
+                        color: Colors.grey.withValues(alpha: 0.2),
                       ),
                     ),
                   ),

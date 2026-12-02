@@ -1,18 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 /// A widget that displays the current and next month in a row along with navigation arrows.
 class MonthSelectorAndDoubleIndicator extends StatelessWidget {
   const MonthSelectorAndDoubleIndicator({
-    Key? key,
+    super.key,
     required this.currentMonth,
     required this.onNext,
     required this.onPrevious,
     this.nextMonth,
     this.style,
     this.doubleMonth = true,
-  })  : assert(doubleMonth ? nextMonth != null : true),
-        super(key: key);
+  }) : assert(doubleMonth ? nextMonth != null : true);
 
   /// The current month displayed.
   final DateTime currentMonth;

@@ -1,42 +1,45 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_date_range_picker/src/models.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A controller that handles the logic of the date range picker.
 class RangePickerController {
-  RangePickerController(
-      {DateRange? dateRange,
-      required this.onDateRangeChanged,
-      this.minDate,
-      this.maxDate,
-      DateTime? startDate,
-      DateTime? endDate,
-      this.minimumDateRangeLength,
-      this.maximumDateRangeLength,
-      this.minimunHTimeDiff = 1,
-      this.disabledDates = const [],
-      this.utc = false}) {
+  RangePickerController({
+    DateRange? dateRange,
+    required this.onDateRangeChanged,
+    this.minDate,
+    this.maxDate,
+    DateTime? startDate,
+    DateTime? endDate,
+    this.minimumDateRangeLength,
+    this.maximumDateRangeLength,
+    this.minimunHTimeDiff = 1,
+    this.disabledDates = const [],
+    this.utc = false,
+  }) {
     if (dateRange != null) {
       _startDate = dateRange.start;
       _endDate = dateRange.end;
-      assert(_endDate!.difference(_startDate!) >
-          Duration(hours: minimunHTimeDiff));
+      assert(
+        _endDate!.difference(_startDate!) > Duration(hours: minimunHTimeDiff),
+      );
     }
     if (_startDate != null) {
       prevStartDate = _startDate;
       _startTime = Duration(
-          hours: _startDate!.hour,
-          minutes: _startDate!.minute,
-          seconds: _startDate!.second);
+        hours: _startDate!.hour,
+        minutes: _startDate!.minute,
+        seconds: _startDate!.second,
+      );
     }
     if (_endDate != null) {
       prevEndDate = _endDate;
       _endTime = Duration(
-          hours: _endDate!.hour,
-          minutes: _endDate!.minute,
-          seconds: _endDate!.second);
+        hours: _endDate!.hour,
+        minutes: _endDate!.minute,
+        seconds: _endDate!.second,
+      );
     }
   }
 
@@ -68,8 +71,11 @@ class RangePickerController {
     if (dateTime == null) {
       _startDate = dateTime;
     } else if (utc) {
-      _startDate = DateTime.utc(dateTime.year, dateTime.month, dateTime.day)
-          .add(_startTime);
+      _startDate = DateTime.utc(
+        dateTime.year,
+        dateTime.month,
+        dateTime.day,
+      ).add(_startTime);
     } else {
       _startDate = DateUtils.dateOnly(dateTime).add(_startTime);
     }
@@ -79,8 +85,11 @@ class RangePickerController {
     if (dateTime == null) {
       _endDate = dateTime;
     } else if (utc) {
-      _endDate = DateTime.utc(dateTime.year, dateTime.month, dateTime.day)
-          .add(_endTime);
+      _endDate = DateTime.utc(
+        dateTime.year,
+        dateTime.month,
+        dateTime.day,
+      ).add(_endTime);
     } else {
       _endDate = DateUtils.dateOnly(dateTime).add(_endTime);
     }
@@ -217,35 +226,33 @@ class RangePickerController {
     return dateIsStart(date) || dateIsEnd(date);
   }
 
-  List<DayModel> retrieveDatesForMonth(final DateTime month) {
+  List<DayModel> retrieveDatesForMonth(DateTime month) {
     // Little hack to get the number of days in the month.
-    int daysInMonth = DateTime(
-      month.year,
-      month.month + 1,
-      0,
-    ).day;
+    int daysInMonth = DateTime(month.year, month.month + 1, 0).day;
 
     final List<DayModel> dayModels = [];
 
     for (int i = 1; i <= daysInMonth; i++) {
       var date = DateTime(month.year, month.month, i);
 
-      dayModels.add(DayModel(
-        date: date,
-        isSelected: dateIsStartOrEnd(date),
-        isStart: dateIsStart(date),
-        isEnd: dateIsEnd(date),
-        isSelectable: dateIsSelectable(date),
-        isToday: areSameDay(date, DateTime.now()),
-        isInRange: dateInSelectedRange(date),
-      ));
+      dayModels.add(
+        DayModel(
+          date: date,
+          isSelected: dateIsStartOrEnd(date),
+          isStart: dateIsStart(date),
+          isEnd: dateIsEnd(date),
+          isSelectable: dateIsSelectable(date),
+          isToday: areSameDay(date, DateTime.now()),
+          isInRange: dateInSelectedRange(date),
+        ),
+      );
     }
 
     return dayModels;
   }
 
   /// Returns the number of days to skip at the beginning of the month.
-  int retrieveDeltaForMonth(final DateTime month) {
+  int retrieveDeltaForMonth(DateTime month) {
     DateTime firstDayOfMonth = DateTime(month.year, month.month, 1);
     return firstDayOfMonth.weekday % 7;
   }
@@ -270,8 +277,8 @@ class CalendarWidgetController {
 
   CalendarWidgetController({
     required this.controller,
-    required DateTime currentMonth,
-  }) : _currentMonth = currentMonth;
+    required this._currentMonth,
+  });
 
   /// The current month that is displayed.
   DateTime _currentMonth;

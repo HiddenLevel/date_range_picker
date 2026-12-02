@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_date_range_picker/flutter_date_range_picker.dart';
 import 'package:flutter_date_range_picker/src/widgets/typedefs.dart';
 
@@ -16,13 +16,13 @@ class DateRangeFormField extends FormField<DateRange> {
   /// * [dialogFooterBuilder] - A builder to construct the footer widget of the dialog.
   /// * [showDateRangePicker] - A function to show the date range picker dialog, defaults to [showDateRangePickerDialogOnWidget].
   DateRangeFormField({
-    Key? key,
+    super.key,
     InputDecoration? decoration,
     bool enabled = true,
     DateRange? initialValue,
     required DateRangerPickerWidgetBuilder pickerBuilder,
-    FormFieldSetter<DateRange>? onSaved,
-    FormFieldValidator<DateRange>? validator,
+    super.onSaved,
+    super.validator,
     Future<DateRange?> Function({
       required BuildContext widgetContext,
       required DateRangerPickerWidgetBuilder pickerBuilder,
@@ -30,11 +30,8 @@ class DateRangeFormField extends FormField<DateRange> {
     Widget Function({DateRange? selectedDateRange})? dialogFooterBuilder,
     Widget Function(BuildContext, DateRange?)? builder,
   }) : super(
-          key: key,
           initialValue:
               initialValue ?? DateRange(DateTime.now(), DateTime.now()),
-          onSaved: onSaved,
-          validator: validator,
           builder: (FormFieldState<DateRange> state) {
             final selectedDateRange = state.value;
             final inputDecoration =

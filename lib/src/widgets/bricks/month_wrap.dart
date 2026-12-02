@@ -1,16 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_date_range_picker/src/models.dart';
 
 /// A widget that displays a wrap of a month's worth of day tiles.
 class MonthWrapWidget extends StatelessWidget {
   /// Constructs a [MonthWrapWidget] widget.
   const MonthWrapWidget({
-    Key? key,
+    super.key,
     required this.days,
     required this.delta,
     required this.dayTileBuilder,
     required this.placeholderBuilder,
-  }) : super(key: key);
+  });
 
   /// The list of [DayModel]s to display.
   final List<DayModel> days;

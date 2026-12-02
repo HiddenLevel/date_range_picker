@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_date_range_picker/flutter_date_range_picker.dart';
 import 'package:intl/intl.dart';
@@ -76,11 +76,10 @@ class DayNamesRow extends StatelessWidget {
   /// * [textStyle] - The style to apply to the day names text.
   /// * [weekDays] - The names of the days of the week to display. If null, defaults to the default week days.
   DayNamesRow({
-    Key? key,
+    super.key,
     required this.textStyle,
     List<String>? weekDays,
-  })  : weekDays = weekDays ?? defaultWeekDays(),
-        super(key: key);
+  }) : weekDays = weekDays ?? defaultWeekDays();
 
   final TextStyle textStyle;
   final List<String> weekDays;
@@ -126,7 +125,7 @@ class DayNamesRow extends StatelessWidget {
 /// The theme property can be used to customize the appearance of the picker.
 class DateRangePickerWidget extends StatefulWidget {
   const DateRangePickerWidget(
-      {Key? key,
+      {super.key,
       required this.onDateRangeChanged,
       this.initialDisplayedDate,
       this.minimumDateRangeLength,
@@ -142,8 +141,7 @@ class DateRangePickerWidget extends StatefulWidget {
       this.displayMonthsSeparator = true,
       this.separatorThickness = 1,
       this.minimunHTimeDiff = 1,
-      this.useUtc = false})
-      : super(key: key);
+      this.useUtc = false});
 
   /// Called whenever the selected date range is changed.
   final ValueChanged<DateRange?> onDateRangeChanged;
@@ -326,7 +324,7 @@ class DateRangePickerWidgetState extends State<DateRangePickerWidget> {
 /// A widget that displays a vertical column of days in a month grid, along with the day names row.
 class EnrichedMonthWrapWidget extends StatelessWidget {
   EnrichedMonthWrapWidget({
-    Key? key,
+    super.key,
     required this.theme,
     required this.onDateChanged,
     required this.days,
@@ -335,7 +333,7 @@ class EnrichedMonthWrapWidget extends StatelessWidget {
     required this.calendarWidgetController,
     this.minHTimeDiff = 1,
     required this.use,
-  }) : super(key: key);
+  });
 
   /// The theme to use for the calendar.
   final CalendarTheme theme;

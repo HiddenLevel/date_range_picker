@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_date_range_picker/flutter_date_range_picker.dart';
 import 'package:flutter_date_range_picker/src/widgets/typedefs.dart';
 
@@ -15,7 +15,7 @@ class DateRangeField extends StatelessWidget {
   /// * [dialogFooterBuilder] - A builder to construct the footer widget of the dialog.
   /// * [showDateRangePicker] - A function to show the date range picker dialog, defaults to [showDateRangePickerDialogOnWidget].
   const DateRangeField({
-    Key? key,
+    super.key,
     this.decoration,
     this.selectedDateRange,
     this.onDateRangeSelected,
@@ -24,7 +24,7 @@ class DateRangeField extends StatelessWidget {
     this.enabled = true,
     required this.pickerBuilder,
     this.showDateRangePicker = showDateRangePickerDialogOnWidget,
-  }) : super(key: key);
+  });
 
   final Widget Function({DateRange? selectedDateRange})? dialogFooterBuilder;
   final DateRangerPickerWidgetBuilder pickerBuilder;
