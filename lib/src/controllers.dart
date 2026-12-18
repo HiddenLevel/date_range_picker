@@ -260,15 +260,38 @@ class RangePickerController {
     return firstDayOfMonth.weekday % 7;
   }
 
-  void onDateRangeChangedExternally(DateRange? newRange) {
+  /// Updates the range from outside the calendar.
+  ///
+  /// Date-only edits preserve the times already entered in the picker by
+  /// default. Callers supplying a complete range, such as quick presets, can
+  /// set [preserveExistingTimes] to false to adopt its exact values.
+  void onDateRangeChangedExternally(
+    DateRange? newRange, {
+    bool preserveExistingTimes = true,
+  }) {
     prevStartDate = startDate;
     prevEndDate = endDate;
-    startDate = newRange?.start;
-    endDate = newRange?.end;
-    // Emit the normalized controller value rather than the raw input. The
-    // setters preserve the selected times and apply the configured timezone.
+
+    if (newRange != null && !preserveExistingTimes) {
+      _startDate = newRange.start;
+      _endDate = newRange.end;
+      _startTime = _timeOfDay(newRange.start);
+      _endTime = _timeOfDay(newRange.end);
+    } else {
+      startDate = newRange?.start;
+      endDate = newRange?.end;
+    }
+
     onDateRangeChanged(dateRange);
   }
+
+  Duration _timeOfDay(DateTime date) => Duration(
+    hours: date.hour,
+    minutes: date.minute,
+    seconds: date.second,
+    milliseconds: date.millisecond,
+    microseconds: date.microsecond,
+  );
 }
 
 /// A controller that handles the logic of the calendar widget.
@@ -336,7 +359,7 @@ class CalendarWidgetController {
     return controller.retrieveDeltaForMonth(nextMonth);
   }
 
-  void setDateRange(DateRange? dateRange) {
+  void setDateRange(DateRange? dateRange, {bool preserveExistingTimes = true}) {
     _streamController.add(null);
 
     if (dateRange == null) {
@@ -344,7 +367,10 @@ class CalendarWidgetController {
       return;
     }
 
-    controller.onDateRangeChangedExternally(dateRange);
+    controller.onDateRangeChangedExternally(
+      dateRange,
+      preserveExistingTimes: preserveExistingTimes,
+    );
     currentMonth = dateRange.start;
   }
 

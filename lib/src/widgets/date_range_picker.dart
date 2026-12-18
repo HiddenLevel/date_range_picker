@@ -354,7 +354,10 @@ class DateRangePickerWidgetState extends State<DateRangePickerWidget> {
               selectedDateRange: controller.dateRange,
               quickDateRanges: widget.quickDateRanges,
               onDateRangeChanged: (dateRange) {
-                calendarController.setDateRange(dateRange);
+                calendarController.setDateRange(
+                  dateRange,
+                  preserveExistingTimes: false,
+                );
               },
               theme: widget.theme,
             ),

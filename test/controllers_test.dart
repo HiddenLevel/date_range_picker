@@ -22,6 +22,46 @@ void main() {
       expect(controller.endDate, DateTime(2022, 4, 5));
     });
 
+    test('manual calendar changes preserve the existing times', () {
+      final controller = RangePickerController(
+        dateRange: DateRange(
+          DateTime(2022, 4, 1, 8, 15, 30),
+          DateTime(2022, 4, 2, 18, 45, 15),
+        ),
+        onDateRangeChanged: (_) {},
+      );
+
+      controller.onDateChanged(DateTime(2022, 4, 10));
+      controller.onDateChanged(DateTime(2022, 4, 12));
+
+      expect(controller.startDate, DateTime(2022, 4, 10, 8, 15, 30));
+      expect(controller.endDate, DateTime(2022, 4, 12, 18, 45, 15));
+    });
+
+    test('complete external ranges can replace the existing times', () {
+      DateRange? changedRange;
+      final controller = RangePickerController(
+        dateRange: DateRange(DateTime(2022, 4, 1, 8), DateTime(2022, 4, 2, 18)),
+        onDateRangeChanged: (range) => changedRange = range,
+      );
+      final preset = DateRange(
+        DateTime(2022, 5, 1, 12, 30, 15, 123, 456),
+        DateTime(2022, 5, 8, 12, 30, 15, 123, 456),
+      );
+
+      controller.onDateRangeChangedExternally(
+        preset,
+        preserveExistingTimes: false,
+      );
+
+      expect(controller.dateRange?.start, preset.start);
+      expect(controller.dateRange?.end, preset.end);
+      expect(
+        changedRange?.end.difference(changedRange!.start),
+        const Duration(days: 7),
+      );
+    });
+
     test('onDateChanged sets startDate and clears endDate', () {
       final controller = RangePickerController(
         dateRange: DateRange(DateTime(2022, 4, 10), DateTime(2022, 4, 15)),

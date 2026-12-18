@@ -181,6 +181,46 @@ void main() {
       expect(selectedDay.color, kTheme.selectedColor);
     });
 
+    testWidgets('quick ranges preserve their supplied dates and times', (
+      tester,
+    ) async {
+      final pickerKey = GlobalKey<DateRangePickerWidgetState>();
+      DateRange? changedRange;
+      final preset = DateRange(
+        DateTime(2023, 1, 1, 12, 30, 15),
+        DateTime(2023, 1, 8, 12, 30, 15),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DateRangePickerWidget(
+              key: pickerKey,
+              doubleMonth: false,
+              initialDateRange: DateRange(
+                DateTime(2023, 1, 2, 8),
+                DateTime(2023, 1, 3, 18),
+              ),
+              quickDateRanges: [
+                QuickDateRange(dateRange: preset, label: 'Last 7 days'),
+              ],
+              onDateRangeChanged: (range) => changedRange = range,
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Last 7 days'));
+      await tester.pump();
+
+      expect(pickerKey.currentState!.controller.dateRange?.start, preset.start);
+      expect(pickerKey.currentState!.controller.dateRange?.end, preset.end);
+      expect(
+        changedRange?.end.difference(changedRange!.start),
+        const Duration(days: 7),
+      );
+    });
+
     testWidgets('disposes persistent text controllers with the picker', (
       tester,
     ) async {
